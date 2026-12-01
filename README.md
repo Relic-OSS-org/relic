@@ -73,7 +73,7 @@ Overall savings depend on how many duplicates you have, so Relic reports **compr
 You need [Go](https://go.dev/doc/install) 1.26+ and [Node.js](https://nodejs.org/) 20+.
 
 ```bash
-git clone https://github.com/Koded0214h/relic.git
+git clone https://github.com/Relic-OSS-org/relic.git
 cd relic
 
 # 1. Backend (http://localhost:8000)
