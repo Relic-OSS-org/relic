@@ -50,7 +50,6 @@
 .lp-day { color: var(--muted); font-size: 10px; }
 .lp-day2 { margin-top: 2px; }
 .lp-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
-.lp-grid img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; background: #dde3f0; }
 
 .laptop-base { height: 12px; background: #d5dae6; border-radius: 0 0 14px 14px; margin: 0 -18px; position: relative; }
 .laptop-base div { position: absolute; left: 50%; top: 0; width: 70px; height: 5px; margin-left: -35px; background: #c3c9d8; border-radius: 0 0 6px 6px; }

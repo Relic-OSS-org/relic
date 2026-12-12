@@ -17,7 +17,10 @@
   border: 1px solid var(--line); background: #fff; color: var(--ink);
   align-items: center; justify-content: center; cursor: pointer;
 }
+.nav-sheet { display: none; flex-direction: column; padding: 4px 24px 16px; border-top: 1px solid var(--line); }
+.nav-sheet a { min-height: 48px; display: flex; align-items: center; font-size: 17px; font-weight: 600; border-bottom: 1px solid var(--line); }
 @media (max-width: 760px) {
   .nav-link { display: none; }
   .nav-menu { display: inline-flex; }
+  .nav-sheet { display: flex; }
 }

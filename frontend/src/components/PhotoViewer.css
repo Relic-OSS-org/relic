@@ -1,0 +1,15 @@
+.viewer { position: fixed; inset: 0; z-index: 100; background: rgba(11, 18, 32, 0.9); display: flex; align-items: center; justify-content: center; padding: 24px; animation: viewer-in 0.2s ease; }
+.viewer figure { max-width: min(92vw, 880px); display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.viewer img { max-width: 100%; max-height: 78vh; border-radius: 20px; display: block; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.4); }
+.viewer figcaption { color: #fff; font-size: 14px; font-weight: 600; }
+.viewer figcaption span { color: #7fe0bd; font-weight: 500; }
+.viewer-btn { position: absolute; width: 48px; height: 48px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.14); color: #fff; font-size: 26px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.viewer-btn:hover { background: rgba(255, 255, 255, 0.26); }
+.viewer-close { top: 20px; right: 20px; font-size: 18px; }
+.viewer-prev { left: 20px; top: 50%; transform: translateY(-50%); }
+.viewer-next { right: 20px; top: 50%; transform: translateY(-50%); }
+@keyframes viewer-in { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 640px) {
+  .viewer-prev, .viewer-next { top: auto; bottom: 20px; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .viewer { animation: none; } }

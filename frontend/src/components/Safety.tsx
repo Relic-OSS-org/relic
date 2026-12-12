@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import { Check } from './Logo';
 import { photos } from '../assets/photos';
+import { useVerify } from '../hooks/useVerify';
 import './Safety.css';
 
 const BADGES = [
@@ -11,6 +12,9 @@ const BADGES = [
 ];
 
 function Safety() {
+  const { state, run, reset } = useVerify(1300);
+  const ok = state === 'ok';
+
   return (
     <section id="safe" className="safe">
       <div className="container safe-inner">
@@ -34,15 +38,30 @@ function Safety() {
             {['Original', 'Restored'].map((l, i) => (
               <Fragment key={l}>
                 {i === 1 && (
-                  <span className="safe-tick"><Check size={22} color="#FFFFFF" width={3} /></span>
+                  <span className={`safe-tick${ok ? ' is-ok' : ''}`}>
+                    {state === 'checking' ? <i className="spin spin-light" aria-hidden="true" /> : <Check size={22} color="#FFFFFF" width={3} />}
+                  </span>
                 )}
                 <div className="safe-shot">
                   <img src={photos[1]} alt="" loading="lazy" />
                   <p>{l}</p>
-                  <code>9f2c…6a0e</code>
+                  <code className={i === 1 && state === 'idle' ? 'is-hidden' : undefined}>9f2c…6a0e</code>
                 </div>
               </Fragment>
             ))}
+          </div>
+          <div className="safe-verify" aria-live="polite">
+            {ok ? (
+              <>
+                <span><b>Perfect match.</b> Both fingerprints are identical.</span>
+                <button type="button" onClick={reset}>Reset</button>
+              </>
+            ) : (
+              <>
+                <span>{state === 'checking' ? 'Comparing fingerprints…' : 'Restore the photo and compare it with the original.'}</span>
+                <button type="button" onClick={run} disabled={state === 'checking'}>Verify</button>
+              </>
+            )}
           </div>
           <div className="safe-note">
             <b>Good to know:</b> Relic is one safe copy, not a backup. Keep a second copy somewhere else too.

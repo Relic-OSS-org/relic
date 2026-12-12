@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, LogoMark } from './Logo';
-import { photos } from '../assets/photos';
+import { groups } from '../assets/photos';
+import Thumb from './Thumb';
 import './Hero.css';
 
 type AudienceKey = 'everyday' | 'gig' | 'photographers';
@@ -52,9 +53,6 @@ const AUDIENCES: Record<AudienceKey, Audience> = {
 };
 
 const KEYS: AudienceKey[] = ['everyday', 'gig', 'photographers'];
-
-const DAY1 = photos.slice(0, 10);
-const DAY2 = photos.slice(3, 8);
 
 function Hero() {
   const [current, setCurrent] = useState<AudienceKey>('everyday');
@@ -125,11 +123,11 @@ function Hero() {
                     </div>
                     <p className="lp-day">{a.day1}</p>
                     <div className="lp-grid">
-                      {DAY1.map((src, i) => <img key={i} src={src} alt="" loading="lazy" />)}
+                      {groups.heroDay1.map((p) => <Thumb key={p} index={p} radius={4} />)}
                     </div>
                     <p className="lp-day lp-day2">{a.day2}</p>
                     <div className="lp-grid">
-                      {DAY2.map((src, i) => <img key={i} src={src} alt="" loading="lazy" />)}
+                      {groups.heroDay2.map((p) => <Thumb key={p} index={p} radius={4} />)}
                     </div>
                   </div>
                 </div>
