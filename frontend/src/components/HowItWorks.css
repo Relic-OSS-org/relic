@@ -12,12 +12,18 @@
 .how-row { display: flex; justify-content: space-between; font-size: 13px; }
 .how-row span:last-child { color: var(--muted); }
 .how-track { height: 8px; border-radius: 4px; background: #e1e5ee; }
-.how-track div { height: 8px; border-radius: 4px; background: var(--blue); }
+.how-track div { height: 8px; border-radius: 4px; background: var(--blue); transition: width 1.4s cubic-bezier(.2,.7,.2,1); }
 .how-dupes { display: flex; align-items: center; gap: 14px; }
 .how-thumbs { display: grid; width: 64px; flex: 0 0 auto; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
-.how-thumbs img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; background: #dde3f0; }
 .how-dupes-text { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
-.how-dupes-text b { font-size: 15px; }
+.how-dupes-text b { font-size: 15px; font-variant-numeric: tabular-nums; }
 .how-dupes-text span { color: var(--muted); }
 .how-match { display: flex; align-items: center; gap: 12px; font-size: 14px; }
-.how-match > span:first-child { width: 36px; height: 36px; border-radius: 50%; background: var(--green-tint); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+.how-match > span:first-child { width: 36px; height: 36px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+
+.how-match > span:first-child.is-ok { background: var(--green-tint); }
+.how-match button { min-height: 36px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--blue); color: #fff; font: 700 14px Inter, sans-serif; cursor: pointer; }
+.how-match .how-again { margin-left: auto; background: #fff; color: var(--blue); border: 1px solid var(--line); }
+.spin { width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid #c9d3f5; border-top-color: var(--blue); animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .how-track div { transition: none; } .spin { animation: none; } }
