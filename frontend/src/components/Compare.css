@@ -1,0 +1,15 @@
+.compare { background: var(--bg-soft); }
+.compare-inner { padding-top: 104px; padding-bottom: 104px; }
+.compare-head { margin-bottom: 40px; }
+.compare-scroll { overflow-x: auto; }
+.compare-table { width: 100%; min-width: 720px; background: #fff; border-radius: 24px; font-size: 15px; box-shadow: 0 1px 3px rgba(11, 18, 32, 0.06); border-collapse: separate; border-spacing: 0; overflow: clip; }
+.compare-table th, .compare-table td { border-bottom: 1px solid var(--line); }
+.compare-table tbody tr:last-child th, .compare-table tbody tr:last-child td { border-bottom: none; }
+.compare-table thead th { padding: 18px 20px; text-align: left; }
+.c-blank { width: 28%; }
+.c-relic { width: 18%; background: var(--blue); color: #fff; font-family: var(--display); font-weight: 800; letter-spacing: -0.025em; font-size: 16px; border-bottom-color: var(--blue) !important; }
+.c-col { width: 18%; font-weight: 700; }
+.compare-table tbody th { padding: 16px 20px; font-weight: 600; text-align: left; }
+.compare-table td { padding: 16px 20px; color: var(--muted); }
+.compare-table td.c-relic-cell { background: var(--blue-tint); font-weight: 700; color: var(--blue-deep); }
+.compare-note { margin-top: 14px; font-size: 13px; line-height: 1.5; color: var(--muted); }

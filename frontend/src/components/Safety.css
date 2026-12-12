@@ -1,0 +1,18 @@
+.safe { background: #fff; }
+.safe-inner { padding-top: 104px; padding-bottom: 104px; display: flex; flex-wrap: wrap; gap: 56px; align-items: center; }
+.safe-copy { flex: 1 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.safe-eyebrow { color: var(--green); }
+.safe-copy h2 span { color: var(--green); }
+.safe-lede { font-size: 18px; line-height: 1.6; color: var(--muted); }
+.safe-badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.safe-badges span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--green-tint); color: var(--green-deep); font-size: 13px; font-weight: 600; }
+.safe-badges span.is-blue { background: var(--blue-tint); color: var(--blue-deep); }
+
+.safe-panel { flex: 1 1 400px; min-width: 0; background: var(--bg-soft); border-radius: 32px; padding: 32px; display: flex; flex-direction: column; gap: 16px; }
+.safe-compare { display: flex; gap: 16px; align-items: center; }
+.safe-shot { flex: 1; background: #fff; border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.safe-shot img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; background: #dde3f0; }
+.safe-shot p { font-size: 13px; font-weight: 600; }
+.safe-shot code { font-size: 11px; color: var(--muted); font-family: monospace; }
+.safe-tick { width: 44px; height: 44px; border-radius: 50%; background: var(--green); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+.safe-note { background: #fff4d6; border-radius: 16px; padding: 14px 16px; font-size: 14px; line-height: 1.5; color: #5c4300; }
