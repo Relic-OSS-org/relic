@@ -33,6 +33,10 @@ func main() {
 }
 
 func run() error {
+	if len(os.Args) > 1 && os.Args[1] == "parity" {
+		return runParity(os.Args[2:])
+	}
+
 	cfg, err := config.Load()
 	if err != nil {
 		return err
@@ -81,4 +85,74 @@ func run() error {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	return srv.Shutdown(ctx)
+}
+
+// runParity handles `relic parity create|verify|repair`. It works
+// directly on the object store under RELIC_DATA_DIR, with no database
+// or server involved, so it can run while the server is stopped.
+// create groups every not-yet-protected object (8 data + 2 parity by
+// default) under <objects>/_parity/; verify is a read-only check;
+// repair additionally rebuilds corrupt or missing objects from parity.
+func runParity(args []string) error {
+	if len(args) != 1 {
+		return fmt.Errorf("usage: relic parity create|verify|repair")
+	}
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+	objStore, err := store.New(cfg.DataDir + "/objects")
+	if err != nil {
+		return err
+	}
+
+	switch args[0] {
+	case "create":
+		groups, err := objStore.CreateParityForAll(store.DefaultGroupSize, store.DefaultParityCount)
+		if err != nil {
+			return err
+		}
+		if len(groups) == 0 {
+			fmt.Println("parity: no ungrouped objects to protect")
+			return nil
+		}
+		for _, g := range groups {
+			fmt.Printf("parity group %s: %d data + %d parity shards, %d bytes per shard\n",
+				g.ID, g.DataShards, g.ParityShards, g.ShardSize)
+		}
+		return nil
+	case "verify", "repair":
+		report, err := objStore.VerifyAndRepair(args[0] == "repair")
+		if err != nil {
+			return err
+		}
+		printParityReport(report)
+		if len(report.Unrecoverable) > 0 || len(report.Errors) > 0 {
+			return fmt.Errorf("parity %s: %d unrecoverable, %d errors", args[0], len(report.Unrecoverable), len(report.Errors))
+		}
+		if args[0] == "verify" && report.HasProblems() {
+			return fmt.Errorf("parity verify: problems found (run 'relic parity repair')")
+		}
+		return nil
+	default:
+		return fmt.Errorf("usage: relic parity create|verify|repair")
+	}
+}
+
+func printParityReport(report store.RepairReport) {
+	fmt.Printf("parity: %d groups, %d ok, %d repaired, %d would-repair, %d unrecoverable, %d parity-repaired, %d parity-broken\n",
+		report.Groups, report.OK, len(report.Repaired), len(report.WouldRepair),
+		len(report.Unrecoverable), report.ParityRepaired, report.ParityBroken)
+	for _, h := range report.Repaired {
+		fmt.Printf("  repaired %s\n", h)
+	}
+	for _, h := range report.WouldRepair {
+		fmt.Printf("  would repair %s\n", h)
+	}
+	for _, h := range report.Unrecoverable {
+		fmt.Printf("  unrecoverable %s\n", h)
+	}
+	for _, e := range report.Errors {
+		fmt.Printf("  error %s\n", e)
+	}
 }

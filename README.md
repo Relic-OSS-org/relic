@@ -54,7 +54,11 @@ Overall savings depend on how many duplicates you have, so Relic reports **compr
 
 **Two important notes:**
 
-- **Deduplication concentrates risk.** One corrupted chunk can break every file that references it. We’re adding error‑correcting parity (like RAID) to protect against this—but it’s not ready yet. Treat Relic as one copy, not a backup.
+- **Deduplication concentrates risk.** One corrupted chunk can break every file that references it. Relic now keeps error-correcting parity over groups of stored objects: systematic Reed-Solomon over GF(256), by default 8 data shards + 2 parity shards per group, so any 2 shards in a group can be missing or corrupt and still be rebuilt. Typical cost is 25% extra disk per group (2 × the largest member's size). Parity manifests and shards live in `<data dir>/objects/_parity/`. A rebuilt object is only installed after its bytes are re-hashed against the expected SHA-256 and atomically renamed into place, so parity can never install wrong bytes at a hash path.
+  - `relic parity create` protects every object not already in a parity group.
+  - `relic parity verify` checks every object and parity shard without writing anything.
+  - `relic parity repair` additionally rebuilds corrupt or missing objects from parity, and regenerates broken parity shards.
+  - This protects against bit rot and loss of individual objects on the same volume. It does not protect against losing the volume itself. Treat Relic as one copy, not a backup.
 - **Relic is not a backup.** It’s still just one copy in one place. Keep three copies on two different media, with one offsite—that’s the golden rule.
 
 ---
