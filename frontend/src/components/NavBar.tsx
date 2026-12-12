@@ -1,39 +1,29 @@
-import {useState} from 'react';
-import {FaBars, FaTimes} from 'react-icons/fa';
-
+import { LogoMark } from './Logo';
 import './NavBar.css';
 
 function NavBar() {
-
-    const [isOpen, setIsOpen] = useState(false)
-
-    const toggle = () => {
-        setIsOpen(!isOpen)
-    }
-
-    return (
-        <div className="navbar">
-            <div className="logo">
-                <h1>Relic.</h1>
-            </div>
-
-            <button className="hamburger-menu" onClick={toggle}>
-                {isOpen ? <FaTimes size={24} className='menu' /> : <FaBars size={24} className='menu' />}
-            </button>
-
-            <div className={`nav-right ${isOpen ? 'show': ''}`}>
-                <ul className="nav-links">
-                    <li><a href="#">Archive</a></li>
-                    <li><a href="#">Integrity</a></li>
-                    <li><a href="#">Philosophy</a></li>
-                </ul>
-
-                <ul className='get-started'>
-                    <li><a href="#">Join the Waitlist</a></li>
-                </ul>
-            </div>
+  return (
+    <header className="nav">
+      <nav aria-label="Main" className="nav-inner">
+        <a href="#" aria-label="Relic home" className="nav-brand">
+          <LogoMark size={34} />
+          <span className="nav-wordmark">relic</span>
+        </a>
+        <div className="nav-links">
+          <a className="nav-link" href="#who">Who it’s for</a>
+          <a className="nav-link" href="#how">How it works</a>
+          <a className="nav-link" href="#safe">Safety</a>
+          <a className="nav-link" href="#faq">FAQ</a>
+          <a href="#start" className="btn nav-cta">Get Relic</a>
+          <button type="button" className="nav-menu" aria-label="Open menu">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
         </div>
-    )
+      </nav>
+    </header>
+  );
 }
 
 export default NavBar;

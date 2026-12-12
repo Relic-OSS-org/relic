@@ -1,18 +1,44 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap');
 
-
-* {
-    padding: 0;
-    margin: 0;
-    box-sizing: border-box;
+:root {
+  --ink: #0b1220;
+  --muted: #4b5468;
+  --faint: #8a93a6;
+  --line: #e6e8ef;
+  --bg-soft: #f5f7fb;
+  --blue: #2b59ff;
+  --blue-deep: #1b3bcc;
+  --blue-tint: #eaf0ff;
+  --green: #12a877;
+  --green-deep: #0b7a53;
+  --green-tint: #e3f7ef;
+  --display: 'Plus Jakarta Sans', sans-serif;
 }
 
-a {
-    text-decoration: none;
-    color: inherit;
-}
+* { padding: 0; margin: 0; box-sizing: border-box; }
 
-li {
-    list-style: none;
+html { scroll-behavior: smooth; }
+body { font-family: Inter, system-ui, sans-serif; color: var(--ink); background: #fff; }
+::selection { background: var(--blue); color: #fff; }
+
+a { text-decoration: none; color: inherit; }
+a:hover { opacity: 0.88; }
+a, button, summary { transition: opacity 0.15s ease, background-color 0.15s ease, transform 0.2s ease; }
+a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; border-radius: 12px; }
+
+h1, h2, h3 { text-wrap: balance; font-family: var(--display); font-weight: 800; letter-spacing: -0.025em; }
+p { text-wrap: pretty; }
+section[id] { scroll-margin-top: 76px; }
+ul { list-style: none; }
+
+.container { max-width: 1200px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+.eyebrow { margin: 0 0 12px; font-size: 14px; font-weight: 700; color: var(--blue); }
+.section-title { font-size: clamp(32px, 4vw, 48px); line-height: 1.08; }
+.section-head { max-width: 720px; }
+
+.btn { display: inline-flex; align-items: center; border-radius: 999px; font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; }
 }

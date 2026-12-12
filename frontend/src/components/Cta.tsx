@@ -1,20 +1,30 @@
-import './Cta.css'
+import { photos } from '../assets/photos';
+import './Cta.css';
 
 function Cta() {
-
-    return (
-        <div className="cta">
-            <div className="cta-content">
-                <h1>Ready to give your library room to breathe?</h1>
-
-                <div className="sub-text">
-                    <p>Deploy your instance today and take control of your digital archives with professional-grade tools.</p>
-
-                    <a href="#">Join the Waitlist</a>
-                </div>
+  return (
+    <section id="start" className="cta">
+      <div className="container cta-wrap">
+        <div className="cta-card">
+          <div className="cta-copy">
+            <h2>Stop choosing which memory to delete.</h2>
+            <p>Set Relic up once on a laptop or home computer, then free up every phone in the house.</p>
+            <div className="cta-actions">
+              <a href="#" className="btn cta-primary">Get started free</a>
+              <a href="https://github.com/Relic-OSS-org/relic" className="btn cta-ghost">View on GitHub</a>
             </div>
+          </div>
+          <div className="cta-photos">
+            <div>
+              <div>
+                {photos.slice(2).map((src, i) => <img key={i} src={src} alt="" loading="lazy" />)}
+              </div>
+            </div>
+          </div>
         </div>
-    )
+      </div>
+    </section>
+  );
 }
 
 export default Cta;

@@ -1,0 +1,15 @@
+.who { background: #fff; }
+.who-inner { padding-top: 104px; padding-bottom: 104px; }
+.who-head { margin-bottom: 44px; }
+.who-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+.who-card { border-radius: 28px; padding: 28px; display: flex; flex-direction: column; gap: 18px; }
+.who-photos { background: #fff; border-radius: 18px; padding: 10px; }
+.who-photos div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.who-photos img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: #dde3f0; }
+.who-card h3 { font-size: 26px; }
+.who-card p { font-size: 16px; line-height: 1.55; color: var(--ink); }
+.who-card ul { display: flex; flex-direction: column; gap: 10px; font-size: 15px; }
+.who-card li { display: flex; gap: 10px; align-items: flex-start; }
+
+.lift { transition: transform 0.25s ease, box-shadow 0.25s ease; }
+.lift:hover { transform: translateY(-4px); box-shadow: 0 20px 40px rgba(11, 18, 32, 0.08); }
