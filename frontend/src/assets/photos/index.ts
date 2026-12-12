@@ -12,3 +12,18 @@ import p11 from './p11.jpg';
 
 /** Nature photos from Wikimedia Commons (CC BY-SA). Credit them in the footer. */
 export const photos = [p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11];
+
+/**
+ * There are only 11 photos, so each section draws from its own slice instead of
+ * repeating the same strip everywhere. Indexes point into `photos`.
+ */
+export const groups = {
+  heroDay1: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+  heroDay2: [10, 4, 2, 7, 1],
+  everyday: [3, 4, 0],
+  gig: [6, 7, 5],
+  photographers: [8, 9, 10],
+  restore: 1,
+  dupes: [2, 3, 4, 5],
+  cta: [2, 3, 4, 5, 6, 7, 8, 9, 10],
+} as const;
