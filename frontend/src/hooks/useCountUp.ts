@@ -8,10 +8,7 @@ export function useCountUp(target: number, start: boolean, ms = 1200) {
 
   useEffect(() => {
     if (!start) return;
-    if (reduced()) {
-      setValue(target);
-      return;
-    }
+    if (reduced()) return;
     let raf = 0;
     const t0 = performance.now();
     const tick = (now: number) => {
@@ -23,5 +20,6 @@ export function useCountUp(target: number, start: boolean, ms = 1200) {
     return () => cancelAnimationFrame(raf);
   }, [target, start, ms]);
 
+  if (reduced()) return start ? target : 0;
   return value;
 }
