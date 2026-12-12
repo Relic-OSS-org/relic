@@ -13,20 +13,20 @@ import Footer from '../components/Footer';
 function LandingPage() {
   return (
     <PhotoViewerProvider>
-    <div className="landing-page">
-      <NavBar />
-      <main>
-        <Hero />
-        <Problem />
-        <Audiences />
-        <HowItWorks />
-        <Safety />
-        <Compare />
-        <Faq />
-        <Cta />
-      </main>
-      <Footer />
-    </div>
+      <div className="landing-page">
+        <NavBar />
+        <main>
+          <Hero />
+          <Problem />
+          <Audiences />
+          <HowItWorks />
+          <Safety />
+          <Compare />
+          <Faq />
+          <Cta />
+        </main>
+        <Footer />
+      </div>
     </PhotoViewerProvider>
   );
 }
