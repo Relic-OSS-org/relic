@@ -1,0 +1,13 @@
+.cta { background: #fff; }
+.cta-wrap { padding-top: 0; padding-bottom: 104px; }
+.cta-card { background: var(--blue); color: #fff; border-radius: 36px; padding: clamp(36px, 6vw, 72px); display: flex; flex-wrap: wrap; gap: 40px; align-items: center; overflow: hidden; }
+.cta-copy { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.cta-copy h2 { font-size: clamp(36px, 5vw, 60px); line-height: 1.02; }
+.cta-copy p { font-size: 18px; line-height: 1.6; color: #dce4ff; }
+.cta-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.cta-primary { min-height: 54px; padding: 0 28px; background: #fff; color: var(--blue-deep); }
+.cta-ghost { min-height: 54px; padding: 0 24px; border: 1.5px solid rgba(255, 255, 255, 0.5); color: #fff; font-weight: 600; }
+.cta-photos { flex: 1 1 360px; min-width: 0; transform: rotate(-4deg); }
+.cta-photos > div { background: #fff; border-radius: 24px; padding: 12px; box-shadow: 0 30px 60px rgba(11, 18, 32, 0.25); }
+.cta-photos > div > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.cta-photos img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: #dde3f0; }

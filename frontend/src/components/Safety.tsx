@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Check } from './Logo';
 import { photos } from '../assets/photos';
 import './Safety.css';
@@ -31,7 +32,7 @@ function Safety() {
         <div className="safe-panel">
           <div className="safe-compare">
             {['Original', 'Restored'].map((l, i) => (
-              <div key={l} style={{ display: 'contents' }}>
+              <Fragment key={l}>
                 {i === 1 && (
                   <span className="safe-tick"><Check size={22} color="#FFFFFF" width={3} /></span>
                 )}
@@ -40,7 +41,7 @@ function Safety() {
                   <p>{l}</p>
                   <code>9f2c…6a0e</code>
                 </div>
-              </div>
+              </Fragment>
             ))}
           </div>
           <div className="safe-note">

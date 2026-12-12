@@ -6,6 +6,8 @@ import HowItWorks from '../components/HowItWorks';
 import Safety from '../components/Safety';
 import Compare from '../components/Compare';
 import Faq from '../components/Faq';
+import Cta from '../components/Cta';
+import Footer from '../components/Footer';
 
 function LandingPage() {
   return (
@@ -19,7 +21,9 @@ function LandingPage() {
         <Safety />
         <Compare />
         <Faq />
+        <Cta />
       </main>
+      <Footer />
     </div>
   );
 }
