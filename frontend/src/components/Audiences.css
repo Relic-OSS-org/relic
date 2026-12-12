@@ -4,8 +4,9 @@
 .who-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
 .who-card { border-radius: 28px; padding: 28px; display: flex; flex-direction: column; gap: 18px; }
 .who-photos { background: #fff; border-radius: 18px; padding: 10px; }
-.who-photos div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.who-photos img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: #dde3f0; }
+.who-photos div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 6px; aspect-ratio: 2 / 1.25; }
+.who-photos .thumb { aspect-ratio: auto; height: 100%; }
+.who-photos .thumb:first-child { grid-row: span 2; }
 .who-card h3 { font-size: 26px; }
 .who-card p { font-size: 16px; line-height: 1.55; color: var(--ink); }
 .who-card ul { display: flex; flex-direction: column; gap: 10px; font-size: 15px; }

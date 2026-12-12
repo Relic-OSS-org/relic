@@ -1,4 +1,5 @@
-import { photos } from '../assets/photos';
+import { groups } from '../assets/photos';
+import Thumb from './Thumb';
 import './Cta.css';
 
 function Cta() {
@@ -17,7 +18,7 @@ function Cta() {
           <div className="cta-photos">
             <div>
               <div>
-                {photos.slice(2).map((src, i) => <img key={i} src={src} alt="" loading="lazy" />)}
+                {groups.cta.map((p) => <Thumb key={p} index={p} radius={10} />)}
               </div>
             </div>
           </div>

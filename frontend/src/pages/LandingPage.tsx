@@ -1,3 +1,4 @@
+import { PhotoViewerProvider } from '../components/PhotoViewer';
 import NavBar from '../components/NavBar';
 import Hero from '../components/Hero';
 import Problem from '../components/Problem';
@@ -11,6 +12,7 @@ import Footer from '../components/Footer';
 
 function LandingPage() {
   return (
+    <PhotoViewerProvider>
     <div className="landing-page">
       <NavBar />
       <main>
@@ -25,6 +27,7 @@ function LandingPage() {
       </main>
       <Footer />
     </div>
+    </PhotoViewerProvider>
   );
 }
 
