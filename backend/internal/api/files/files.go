@@ -19,20 +19,26 @@ import (
 	"github.com/Koded0214h/relic/backend/internal/httpx"
 	"github.com/Koded0214h/relic/backend/internal/shoot"
 	"github.com/Koded0214h/relic/backend/internal/store"
+	"github.com/Koded0214h/relic/backend/internal/thumb"
 )
 
 var (
 	sqlDB    *sql.DB
 	objStore *store.Store
 	registry codec.Registry
+	thumbs   *thumb.Cache
+	dataDir  string
 )
 
-func Init(database *sql.DB, s *store.Store, r codec.Registry) {
-	sqlDB, objStore, registry = database, s, r
+func Init(database *sql.DB, s *store.Store, r codec.Registry, t *thumb.Cache, dir string) {
+	sqlDB, objStore, registry, thumbs, dataDir = database, s, r, t, dir
 }
 
 func Mount(r chi.Router) {
+	r.Get("/files", list)
+	r.Get("/stats", stats)
 	r.Get("/files/{fileID}/download", download)
+	r.Get("/files/{fileID}/thumbnail", thumbnail)
 }
 
 func download(w http.ResponseWriter, r *http.Request) {
