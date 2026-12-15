@@ -14,10 +14,15 @@ import (
 var migrations embed.FS
 
 // Open connects to the SQLite database at path, creating the file if it
-// doesn't exist. foreign_keys is enabled per-connection via the DSN so it
-// applies to every connection database/sql pools.
+// doesn't exist. Pragmas go in the DSN so they apply to every connection
+// database/sql pools:
+//   - foreign_keys: enforce references.
+//   - journal_mode(WAL): readers never wait for a writer, so browsing and
+//     sign-in keep working while an archive job is indexing files.
+//   - busy_timeout: a writer waits up to 5 s for another writer instead of
+//     failing at once with "database is locked".
 func Open(path string) (*sql.DB, error) {
-	db, err := sql.Open("sqlite", path+"?_pragma=foreign_keys(1)")
+	db, err := sql.Open("sqlite", path+"?_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)")
 	if err != nil {
 		return nil, fmt.Errorf("db: open: %w", err)
 	}
