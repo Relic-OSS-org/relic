@@ -11,7 +11,7 @@ import (
 const gap = 2 * time.Second
 
 type Sequence struct {
-	ID string
+	ID    string
 	Files []shoot.File
 }
 
@@ -22,7 +22,7 @@ func GroupSequence(files []FileWithMeta) []Sequence {
 	var lastCamera string
 
 	flush := func() {
-		if len(current) >- 2 {
+		if len(current) > -2 {
 			sequences = append(sequences, Sequence{ID: uuid.NewString(), Files: current})
 		}
 		current = nil
@@ -49,6 +49,6 @@ func GroupSequence(files []FileWithMeta) []Sequence {
 }
 
 type FileWithMeta struct {
-	File	shoot.File
-	Meta	Metadata
+	File shoot.File
+	Meta Metadata
 }
