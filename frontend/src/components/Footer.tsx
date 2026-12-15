@@ -31,7 +31,7 @@ function Footer() {
         </div>
       </div>
       <div className="footer-bottom">
-        <span>© 2026 Relic. Built by Koded and D’anonymousCoder for Hack Club Third Space.</span>
+        <span>© 2026 Relic.</span>
         <span>MIT licence</span>
       </div>
       <div className="footer-credit">
