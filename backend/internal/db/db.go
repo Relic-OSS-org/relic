@@ -5,6 +5,7 @@ import (
 	"embed"
 	"fmt"
 	"sort"
+	"strings"
 
 	_ "modernc.org/sqlite"
 )
@@ -26,14 +27,24 @@ func Open(path string) (*sql.DB, error) {
 	return db, nil
 }
 
-// Migrate applies every embedded migrations/*.sql file in name order. The
-// files use CREATE ... IF NOT EXISTS, so it's safe to run on every boot.
+// Migrate applies each embedded migrations/*.sql file once, in name order,
+// and records it in schema_migrations so a restart does not re-run it.
+//
+// Databases created before tracking existed already contain every migration
+// up to 005 (which uses a non-repeatable ALTER TABLE). If a migration fails
+// with "duplicate column name" on a database with no record of it, the
+// column is already there, so it is recorded as applied instead of failing.
 func Migrate(db *sql.DB) error {
+	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
+		name TEXT PRIMARY KEY,
+		applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)`); err != nil {
+		return fmt.Errorf("db: schema_migrations: %w", err)
+	}
+
 	entries, err := migrations.ReadDir("migrations")
 	if err != nil {
 		return err
 	}
-
 	names := make([]string, 0, len(entries))
 	for _, e := range entries {
 		names = append(names, e.Name())
@@ -41,12 +52,39 @@ func Migrate(db *sql.DB) error {
 	sort.Strings(names)
 
 	for _, name := range names {
+		var seen string
+		err := db.QueryRow(`SELECT name FROM schema_migrations WHERE name = ?`, name).Scan(&seen)
+		if err == nil {
+			continue
+		}
+		if err != sql.ErrNoRows {
+			return fmt.Errorf("db: check %s: %w", name, err)
+		}
+
 		b, err := migrations.ReadFile("migrations/" + name)
 		if err != nil {
 			return fmt.Errorf("db: read %s: %w", name, err)
 		}
-		if _, err := db.Exec(string(b)); err != nil {
-			return fmt.Errorf("db: migrate %s: %w", name, err)
+		tx, err := db.Begin()
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(string(b)); err != nil {
+			tx.Rollback()
+			if !strings.Contains(err.Error(), "duplicate column name") {
+				return fmt.Errorf("db: migrate %s: %w", name, err)
+			}
+			tx, err = db.Begin() // legacy database: already applied
+			if err != nil {
+				return err
+			}
+		}
+		if _, err := tx.Exec(`INSERT INTO schema_migrations (name) VALUES (?)`, name); err != nil {
+			tx.Rollback()
+			return err
+		}
+		if err := tx.Commit(); err != nil {
+			return err
 		}
 	}
 	return nil
