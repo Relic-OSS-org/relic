@@ -286,3 +286,37 @@ func TestLongRoutesAreNotTimedOut(t *testing.T) {
 		t.Error("ordinary routes keep the timeout")
 	}
 }
+
+// The shoot page is what the UI reads to show progress and to link each file
+// to its download, so it has to agree with what archiving wrote.
+func TestShootDetailReportsArchivedFilesWithDownloadableIDs(t *testing.T) {
+	a := newApp(t)
+	data := original()
+	a.upload("IMG_0001.txt", data)
+	_, id := a.archive()
+	a.wait(id)
+
+	rec := a.do("GET", "/api/shoots/"+a.shoot, nil, "")
+	var out struct {
+		FilesTotal    int `json:"files_total"`
+		FilesArchived int `json:"files_archived"`
+		Files         []struct {
+			Filename   string `json:"Filename"`
+			Archived   bool   `json:"Archived"`
+			ArchivedID string `json:"ArchivedID"`
+		} `json:"files"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatal(err)
+	}
+	if out.FilesTotal != 1 || out.FilesArchived != 1 {
+		t.Fatalf("want 1/1 archived, got %d/%d: %s", out.FilesArchived, out.FilesTotal, rec.Body)
+	}
+	if !out.Files[0].Archived || out.Files[0].ArchivedID == "" {
+		t.Fatalf("file not reported as archived with a download id: %s", rec.Body)
+	}
+	dl := a.do("GET", "/api/files/"+out.Files[0].ArchivedID+"/download", nil, "")
+	if dl.Code != 200 || sum(dl.Body.Bytes()) != sum(data) {
+		t.Fatalf("id from the shoot page does not download the file: %d", dl.Code)
+	}
+}
