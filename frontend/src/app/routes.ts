@@ -1,9 +1,11 @@
 import type { ComponentType } from 'react';
 import Setup from './screens/Setup';
+import Empty from './screens/Empty';
 
 export type Screen = { path: string; title: string; Component: ComponentType; phone?: boolean };
 
 /** In the order of the design: desktop flow first, then the phone browser. */
 export const SCREENS: Screen[] = [
   { path: '/app/setup', title: 'Set up on this computer', Component: Setup },
+  { path: '/app/empty', title: 'First run, empty library', Component: Empty },
 ];
