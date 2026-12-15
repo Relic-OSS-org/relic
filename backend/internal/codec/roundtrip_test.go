@@ -5,6 +5,7 @@ import (
 	"io"
 	"math/rand"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -184,5 +185,31 @@ func TestRegistryRejectsALossyCodec(t *testing.T) {
 	}
 	if !bytes.Equal(data, restored.Bytes()) {
 		t.Fatal("restored bytes differ")
+	}
+}
+
+// Without cjxl/djxl every JPEG and RAW silently takes the generic path, so the
+// suite above would pass while the real codecs never ran. When the tools are
+// present, require that they were used. CI sets RELIC_REQUIRE_JXL=1 so a
+// missing install fails the build instead of skipping this test.
+func TestRealCodecsAreExercised(t *testing.T) {
+	_, errC := exec.LookPath("cjxl")
+	_, errD := exec.LookPath("djxl")
+	if errC != nil || errD != nil {
+		if os.Getenv("RELIC_REQUIRE_JXL") == "1" {
+			t.Fatal("cjxl/djxl not found but RELIC_REQUIRE_JXL=1")
+		}
+		t.Skip("cjxl/djxl not installed; JPEG and RAW use the generic codec here")
+	}
+
+	jpeg := sampleJPEG(t)
+	if got := roundTrip(t, "sample.jpg", jpeg); got != jpg.Name {
+		t.Errorf("sample.jpg used codec %q, want %q", got, jpg.Name)
+	}
+
+	fakeRAW := append(append([]byte("II*\x00\x08\x00\x00\x00"), bytes.Repeat([]byte{0x7}, 4096)...), jpeg...)
+	fakeRAW = append(fakeRAW, bytes.Repeat([]byte{0x9}, 8192)...)
+	if got := roundTrip(t, "camera-like.nef", fakeRAW); got != raw.Name {
+		t.Errorf("camera-like.nef used codec %q, want %q", got, raw.Name)
 	}
 }
