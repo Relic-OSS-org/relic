@@ -6,8 +6,11 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"net/http"
 	"time"
+
+	"github.com/Koded0214h/relic/backend/internal/httpx"
 )
 
 const (
@@ -42,8 +45,12 @@ func UserIDFromSession(db *sql.DB, sessionID string) (string, error) {
 	err := db.QueryRow(
 		`SELECT user_id, expires_at FROM sessions WHERE id = ?`, sessionID,
 	).Scan(&userID, &expiresAt)
-	if err != nil {
+	if errors.Is(err, sql.ErrNoRows) {
 		return "", ErrNoSession
+	}
+	if err != nil {
+		// A database problem is not a signed-out user: report it as such.
+		return "", fmt.Errorf("auth: session lookup: %w", err)
 	}
 	if time.Now().After(expiresAt) {
 		return "", ErrNoSession
@@ -86,12 +93,15 @@ func Middleware(db *sql.DB) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			cookie, err := r.Cookie(CookieName)
 			if err != nil {
-				http.Error(w, `{"error":"not authenticated","code":"unauthorized"}`, http.StatusUnauthorized)
+				httpx.Error(w, http.StatusUnauthorized, "unauthorized", "not authenticated")
 				return
 			}
 			userID, err := UserIDFromSession(db, cookie.Value)
-			if err != nil {
-				http.Error(w, `{"error":"session expired","code":"unauthorized"}`, http.StatusUnauthorized)
+			if errors.Is(err, ErrNoSession) {
+				httpx.Error(w, http.StatusUnauthorized, "unauthorized", "session expired")
+				return
+			} else if err != nil {
+				httpx.Error(w, http.StatusInternalServerError, "server_error", "could not check session")
 				return
 			}
 			ctx := context.WithValue(r.Context(), userIDKey, userID)
