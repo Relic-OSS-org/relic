@@ -1,5 +1,9 @@
 /* Global rules the web-app screens relied on. Scoped to the app root. */
-.relic-app { font-family: Inter, system-ui, sans-serif; color: #0b1220; }
+.relic-app { font-family: Inter, system-ui, sans-serif; color: #0b1220; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+/* The screens are drawn on fixed-height canvases (min-height: 900px etc). Let them
+   grow with the window so sidebars and panels reach the bottom on tall displays. */
+.relic-app > div { flex: 1 0 auto; display: flex; flex-direction: column; }
+.relic-app > div > div { flex: 1 0 auto; }
 .relic-app button { font-family: Inter, sans-serif; }
 .relic-app a:focus-visible, .relic-app button:focus-visible { outline: 3px solid #2b59ff; outline-offset: 2px; }
 .relic-app h1, .relic-app h2, .relic-app h3 { text-wrap: balance; }
