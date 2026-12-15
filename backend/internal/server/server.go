@@ -3,6 +3,7 @@ package server
 import (
 	"database/sql"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -33,7 +34,7 @@ func New(cfg config.Config, database *sql.DB) *Server {
 	r.Use(middleware.RealIP)
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
-	r.Use(middleware.Timeout(60 * time.Second))
+	r.Use(apiTimeout(60 * time.Second))
 
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   []string{cfg.CORSOrigin},
@@ -47,7 +48,7 @@ func New(cfg config.Config, database *sql.DB) *Server {
 
 	r.Get("/healthz", s.health)
 	r.Route("/api", func(r chi.Router) {
-		authapi.Mount(r) 
+		authapi.Mount(r)
 
 		r.Group(func(r chi.Router) {
 			r.Use(auth.Middleware(database))
@@ -65,4 +66,33 @@ func (s *Server) health(w http.ResponseWriter, r *http.Request) {
 		"status": "ok",
 		"env":    s.cfg.Env,
 	})
+}
+
+// LongRunning reports whether a request may legitimately outlast the API
+// timeout: uploads, live job streams and file downloads.
+func LongRunning(method, path string) bool {
+	switch {
+	case method == http.MethodPost && strings.HasSuffix(path, "/files"):
+		return true
+	case method == http.MethodGet && strings.HasSuffix(path, "/events"):
+		return true
+	case method == http.MethodGet && strings.HasSuffix(path, "/download"):
+		return true
+	}
+	return false
+}
+
+// apiTimeout applies the request timeout to everything except LongRunning routes.
+func apiTimeout(d time.Duration) func(http.Handler) http.Handler {
+	limited := middleware.Timeout(d)
+	return func(next http.Handler) http.Handler {
+		withLimit := limited(next)
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if LongRunning(r.Method, r.URL.Path) {
+				next.ServeHTTP(w, r)
+				return
+			}
+			withLimit.ServeHTTP(w, r)
+		})
+	}
 }
