@@ -6,6 +6,7 @@ import Shrinking from './screens/Shrinking';
 import Done from './screens/Done';
 import Library from './screens/Library';
 import Album from './screens/Album';
+import Restore from './screens/Restore';
 
 export type Screen = { path: string; title: string; Component: ComponentType; phone?: boolean };
 
@@ -18,4 +19,5 @@ export const SCREENS: Screen[] = [
   { path: '/app/done', title: 'Done, space saved', Component: Done },
   { path: '/app/library', title: 'Library home', Component: Library },
   { path: '/app/album', title: 'Album and photo details', Component: Album },
+  { path: '/app/restore', title: 'Getting photos back', Component: Restore },
 ];
