@@ -36,7 +36,7 @@ func Init(rn *job.Runner, database *sql.DB, s *store.Store) {
 
 func Mount(r chi.Router) {
 	r.Post("/shoots/{shootID}/archive", startArchive)
-	r.Post("/shoots{shootID}/verify", verifyShoot)
+	r.Post("/shoots/{shootID}/verify", verifyShoot)
 	r.Get("/jobs/{jobID}", getJob)
 	r.Get("/jobs/{jobID}/events", streamJob)
 }
