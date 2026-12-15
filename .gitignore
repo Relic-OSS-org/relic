@@ -4,3 +4,7 @@
 .env.*
 !.env.example
 *.log
+
+# Real-file corpus: keep the folder, ignore the files
+backend/testdata/corpus/*
+!backend/testdata/corpus/README.md
