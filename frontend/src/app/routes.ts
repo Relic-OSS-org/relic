@@ -3,6 +3,7 @@ import Setup from './screens/Setup';
 import Empty from './screens/Empty';
 import Add from './screens/Add';
 import Shrinking from './screens/Shrinking';
+import Done from './screens/Done';
 
 export type Screen = { path: string; title: string; Component: ComponentType; phone?: boolean };
 
@@ -12,4 +13,5 @@ export const SCREENS: Screen[] = [
   { path: '/app/empty', title: 'First run, empty library', Component: Empty },
   { path: '/app/add', title: 'Add photos', Component: Add },
   { path: '/app/shrinking', title: 'Shrinking, live', Component: Shrinking },
+  { path: '/app/done', title: 'Done, space saved', Component: Done },
 ];
