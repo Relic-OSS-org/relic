@@ -23,9 +23,11 @@ import (
 	"github.com/Koded0214h/relic/backend/internal/job"
 	"github.com/Koded0214h/relic/backend/internal/shoot"
 	"github.com/Koded0214h/relic/backend/internal/store"
+	"github.com/Koded0214h/relic/backend/internal/thumb"
 )
 
 var (
+	thumbs   *thumb.Cache
 	registry codec.Registry
 	runner   *job.Runner
 	sqlDB    *sql.DB
@@ -33,7 +35,8 @@ var (
 )
 
 // Init wires the shared dependencies. Called once from main before Mount.
-func Init(rn *job.Runner, database *sql.DB, s *store.Store, reg codec.Registry) {
+func Init(rn *job.Runner, database *sql.DB, s *store.Store, reg codec.Registry, t *thumb.Cache) {
+	thumbs = t
 	registry = reg
 	runner = rn
 	sqlDB = database
@@ -104,6 +107,11 @@ func startArchive(w http.ResponseWriter, r *http.Request) {
 			// Keep the staged original: without an index row it is the only copy.
 			log.Printf("index write failed for %s: %v", f.Filename, err)
 			return
+		}
+		if len(res.Thumb) > 0 {
+			if err := thumbs.Put(res.Hash, thumb.DefaultSize, res.Thumb); err != nil {
+				log.Printf("thumbnail write failed for %s: %v", f.Filename, err)
+			}
 		}
 		if err := db.UpdateFileMetadata(sqlDB, f.ID, res.Meta); err != nil {
 			log.Printf("metadata write failed for %s: %v", f.Filename, err)

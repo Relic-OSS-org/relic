@@ -24,6 +24,7 @@ import (
 	"github.com/Koded0214h/relic/backend/internal/job"
 	"github.com/Koded0214h/relic/backend/internal/server"
 	"github.com/Koded0214h/relic/backend/internal/store"
+	"github.com/Koded0214h/relic/backend/internal/thumb"
 )
 
 func main() {
@@ -54,8 +55,13 @@ func run() error {
 	reg := codec.NewRegistry(generic.New(), jpg.New(), raw.New())
 	runner := job.NewRunner(objStore, reg)
 
-	archive.Init(runner, database, objStore, reg)
-	files.Init(database, objStore, reg)
+	thumbs, err := thumb.NewCache(cfg.DataDir + "/thumbs")
+	if err != nil {
+		return err
+	}
+
+	archive.Init(runner, database, objStore, reg, thumbs)
+	files.Init(database, objStore, reg, thumbs, cfg.DataDir)
 	authapi.Init(database, !cfg.Dev())
 	shoots.Init(database, cfg.DataDir)
 

@@ -11,6 +11,7 @@ import (
 
 	"github.com/Koded0214h/relic/backend/internal/codec"
 	"github.com/Koded0214h/relic/backend/internal/store"
+	"github.com/Koded0214h/relic/backend/internal/thumb"
 	"github.com/Koded0214h/relic/backend/pkg/types"
 	"github.com/Koded0214h/relic/backend/internal/meta"
 )
@@ -47,6 +48,7 @@ type Result struct {
 	Path		string
 	Hash 		string
 	OriginalSHA256	string
+	Thumb []byte // default-size preview, nil if the format has none
 	Size		int64
 	StoredSize	int64
 	Recipe		types.Recipe
@@ -199,7 +201,18 @@ func (rn *Runner) archiveOne(path string) (Result, error) {
 		return Result{}, fmt.Errorf("store: %w", err)
 	}
 
+	// A preview is a convenience: failing to make one must never fail the archive.
+	var preview []byte
+	if info.Size() <= maxThumbSource {
+		if _, err := f.Seek(0, io.SeekStart); err == nil {
+			if all, err := io.ReadAll(f); err == nil {
+				preview, _ = thumb.Make(all, ext(path), thumb.DefaultSize)
+			}
+		}
+	}
+
 	return Result{
+		Thumb:      preview,
 		Path:       path,
 		Hash:       hash,
 		OriginalSHA256: hex.EncodeToString(oh.Sum(nil)),
@@ -209,6 +222,10 @@ func (rn *Runner) archiveOne(path string) (Result, error) {
 		Meta:		m,
 	}, nil
 }
+
+// maxThumbSource caps how large a file is read into memory for its preview;
+// bigger files get theirs on first view instead.
+const maxThumbSource = 256 << 20
 
 func ext(path string) string {
 	for i := len(path) - 1; i >= 0 && path[i] != '/'; i-- {

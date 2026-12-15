@@ -6,6 +6,8 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"image"
+	"image/jpeg"
 	"io"
 	"mime"
 	"mime/multipart"
@@ -29,6 +31,7 @@ import (
 	"github.com/Koded0214h/relic/backend/internal/server"
 	"github.com/Koded0214h/relic/backend/internal/shoot"
 	"github.com/Koded0214h/relic/backend/internal/store"
+	"github.com/Koded0214h/relic/backend/internal/thumb"
 	"github.com/Koded0214h/relic/backend/internal/user"
 )
 
@@ -57,8 +60,12 @@ func newApp(t *testing.T) *app {
 		t.Fatal(err)
 	}
 	reg := codec.NewRegistry(generic.New())
-	archive.Init(job.NewRunner(st, reg), d, st, reg)
-	files.Init(d, st, reg)
+	tc, err := thumb.NewCache(filepath.Join(dir, "thumbs"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	archive.Init(job.NewRunner(st, reg), d, st, reg, tc)
+	files.Init(d, st, reg, tc, dir)
 	authapi.Init(d, false)
 	shoots.Init(d, dir)
 
@@ -318,5 +325,227 @@ func TestShootDetailReportsArchivedFilesWithDownloadableIDs(t *testing.T) {
 	dl := a.do("GET", "/api/files/"+out.Files[0].ArchivedID+"/download", nil, "")
 	if dl.Code != 200 || sum(dl.Body.Bytes()) != sum(data) {
 		t.Fatalf("id from the shoot page does not download the file: %d", dl.Code)
+	}
+}
+
+// ---- library: list, search, paging, stats, thumbnails ----
+
+func (a *app) archiveAll() {
+	a.t.Helper()
+	_, id := a.archive()
+	a.wait(id)
+}
+
+type listOut struct {
+	Files []struct {
+		ID       string `json:"id"`
+		Filename string `json:"filename"`
+	} `json:"files"`
+	Next string `json:"next"`
+}
+
+func (a *app) list(query string) listOut {
+	a.t.Helper()
+	rec := a.do("GET", "/api/files"+query, nil, "")
+	if rec.Code != 200 {
+		a.t.Fatalf("list %s: %d %s", query, rec.Code, rec.Body)
+	}
+	var out listOut
+	json.Unmarshal(rec.Body.Bytes(), &out)
+	return out
+}
+
+func TestLibraryListsArchivedFilesNewestFirstAndPages(t *testing.T) {
+	a := newApp(t)
+	for _, n := range []string{"a.txt", "b.txt", "c.txt", "d.txt", "e.txt"} {
+		a.upload(n, []byte("photo "+n))
+	}
+	a.archiveAll()
+
+	var seen []string
+	cursor := ""
+	for page := 0; page < 10; page++ {
+		q := "?limit=2"
+		if cursor != "" {
+			q += "&before=" + cursor
+		}
+		out := a.list(q)
+		for _, f := range out.Files {
+			seen = append(seen, f.Filename)
+		}
+		if out.Next == "" {
+			break
+		}
+		cursor = out.Next
+	}
+	if len(seen) != 5 {
+		t.Fatalf("paging returned %d files %v, want 5 with none repeated or missing", len(seen), seen)
+	}
+	uniq := map[string]bool{}
+	for _, n := range seen {
+		uniq[n] = true
+	}
+	if len(uniq) != 5 {
+		t.Fatalf("a file repeated across pages: %v", seen)
+	}
+}
+
+func TestLibrarySearchMatchesNameAndShoot(t *testing.T) {
+	a := newApp(t)
+	a.upload("beach_001.txt", []byte("one"))
+	a.upload("market_002.txt", []byte("two"))
+	a.archiveAll()
+	if got := a.list("?q=beach").Files; len(got) != 1 || got[0].Filename != "beach_001.txt" {
+		t.Fatalf("q=beach: %+v", got)
+	}
+	if got := a.list("?q=wedding").Files; len(got) != 2 { // the shoot is named "wedding"
+		t.Fatalf("q=wedding should match by shoot name, got %d", len(got))
+	}
+	if got := a.list("?q=%25").Files; len(got) != 0 { // a literal % must not act as a wildcard
+		t.Fatalf("q=%% matched %d files", len(got))
+	}
+}
+
+func TestLibraryRejectsAForgedCursor(t *testing.T) {
+	a := newApp(t)
+	if rec := a.do("GET", "/api/files?before=garbage", nil, ""); rec.Code != 400 {
+		t.Fatalf("want 400, got %d", rec.Code)
+	}
+}
+
+func TestLibraryNeverShowsAnotherUsersFiles(t *testing.T) {
+	a := newApp(t)
+	a.upload("private.txt", []byte("mine"))
+	a.archiveAll()
+	id := a.list("").Files[0].ID
+
+	other, _ := user.Create(a.db, "eve@example.com", "another long password")
+	sid, exp, _ := auth.CreateSession(a.db, other.ID)
+	rec := httptest.NewRecorder()
+	auth.SetCookie(rec, sid, exp, false)
+	eve := *a
+	eve.cookie = rec.Result().Cookies()[0]
+
+	if got := eve.list("").Files; len(got) != 0 {
+		t.Fatalf("eve sees %d of ada's files", len(got))
+	}
+	if r := eve.do("GET", "/api/files/"+id+"/thumbnail", nil, ""); r.Code != 404 {
+		t.Fatalf("eve thumbnail: %d", r.Code)
+	}
+	if r := eve.do("GET", "/api/files/"+id+"/download", nil, ""); r.Code != 404 {
+		t.Fatalf("eve download: %d", r.Code)
+	}
+	if r := eve.do("GET", "/api/stats", nil, ""); !strings.Contains(r.Body.String(), `"files_archived":0`) {
+		t.Fatalf("eve stats leak: %s", r.Body)
+	}
+}
+
+func TestStatsSplitsDuplicatesFromCompression(t *testing.T) {
+	a := newApp(t)
+	same := []byte(strings.Repeat("identical photo bytes ", 500))
+	a.upload("one.txt", same)
+	a.upload("copy.txt", same) // forwarded and re-saved: identical content
+	a.upload("two.txt", []byte(strings.Repeat("different ", 500)))
+	a.archiveAll()
+
+	rec := a.do("GET", "/api/stats", nil, "")
+	var out struct {
+		Library struct {
+			FilesArchived      int   `json:"files_archived"`
+			DuplicateFiles     int   `json:"duplicate_files"`
+			OriginalBytes      int64 `json:"original_bytes"`
+			StoredBytes        int64 `json:"stored_bytes"`
+			SavedBytes         int64 `json:"saved_bytes"`
+			SavedByDuplicates  int64 `json:"saved_by_duplicates"`
+			SavedByCompression int64 `json:"saved_by_compression"`
+		} `json:"library"`
+		Disk struct {
+			Free int64 `json:"free_bytes"`
+		} `json:"disk"`
+	}
+	json.Unmarshal(rec.Body.Bytes(), &out)
+	l := out.Library
+	if l.FilesArchived != 3 || l.DuplicateFiles != 1 {
+		t.Fatalf("files/duplicates = %d/%d: %s", l.FilesArchived, l.DuplicateFiles, rec.Body)
+	}
+	if l.SavedByDuplicates != int64(len(same)) {
+		t.Errorf("saved by duplicates = %d, want %d", l.SavedByDuplicates, len(same))
+	}
+	if l.SavedBytes != l.SavedByDuplicates+l.SavedByCompression || l.OriginalBytes-l.SavedBytes != l.StoredBytes {
+		t.Errorf("numbers do not add up: %+v", l)
+	}
+	if out.Disk.Free <= 0 {
+		t.Errorf("disk free not reported: %s", rec.Body)
+	}
+}
+
+func jpegBytes(t *testing.T, w, h int) []byte {
+	t.Helper()
+	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	for i := range img.Pix {
+		img.Pix[i] = byte(i * 7)
+	}
+	var b bytes.Buffer
+	if err := jpeg.Encode(&b, img, nil); err != nil {
+		t.Fatal(err)
+	}
+	return b.Bytes()
+}
+
+func TestThumbnailServedAtIngestAndCachedForOtherSizes(t *testing.T) {
+	a := newApp(t)
+	a.upload("pic.jpg", jpegBytes(t, 1600, 1000))
+	a.archiveAll()
+	id := a.list("").Files[0].ID
+
+	// made during archiving, before anyone asked
+	cached, _ := filepath.Glob(filepath.Join(a.dir, "thumbs", "*", "*-320.jpg"))
+	if len(cached) != 1 {
+		t.Fatalf("no ingest-time thumbnail on disk: %v", cached)
+	}
+
+	rec := a.do("GET", "/api/files/"+id+"/thumbnail", nil, "")
+	if rec.Code != 200 || rec.Header().Get("Content-Type") != "image/jpeg" {
+		t.Fatalf("thumbnail: %d %q", rec.Code, rec.Header().Get("Content-Type"))
+	}
+	img, err := jpeg.Decode(rec.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b := img.Bounds(); b.Dx() != 320 || b.Dy() != 200 {
+		t.Fatalf("thumbnail is %dx%d, want 320x200", b.Dx(), b.Dy())
+	}
+	if !strings.Contains(rec.Header().Get("Cache-Control"), "immutable") {
+		t.Error("thumbnail should be cacheable by the browser")
+	}
+
+	big := a.do("GET", "/api/files/"+id+"/thumbnail?size=1280", nil, "")
+	if big.Code != 200 {
+		t.Fatalf("size=1280: %d", big.Code)
+	}
+	if g, _ := filepath.Glob(filepath.Join(a.dir, "thumbs", "*", "*-1280.jpg")); len(g) != 1 {
+		t.Fatal("1280 preview was not cached after first request")
+	}
+}
+
+func TestThumbnailRefusesUnknownSizesAndUnsupportedTypes(t *testing.T) {
+	a := newApp(t)
+	a.upload("note.txt", original())
+	a.upload("pic.jpg", jpegBytes(t, 400, 300))
+	a.archiveAll()
+	var txt, pic string
+	for _, f := range a.list("").Files {
+		if f.Filename == "note.txt" {
+			txt = f.ID
+		} else {
+			pic = f.ID
+		}
+	}
+	if r := a.do("GET", "/api/files/"+pic+"/thumbnail?size=77", nil, ""); r.Code != 400 {
+		t.Errorf("size=77: %d, want 400", r.Code)
+	}
+	r := a.do("GET", "/api/files/"+txt+"/thumbnail", nil, "")
+	if r.Code != 404 || !strings.Contains(r.Body.String(), "no_thumbnail") {
+		t.Errorf("text file: %d %s, want 404 no_thumbnail", r.Code, r.Body)
 	}
 }
