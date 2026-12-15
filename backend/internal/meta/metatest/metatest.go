@@ -47,3 +47,29 @@ func JPEGWithExif(t *testing.T) []byte {
 	b.Write([]byte{0xFF, 0xD9})
 	return b.Bytes()
 }
+
+// WithOrientation inserts an EXIF APP1 segment carrying the given orientation
+// (1-8) right after the SOI of an existing JPEG.
+func WithOrientation(t *testing.T, jpegBytes []byte, orientation uint16) []byte {
+	t.Helper()
+	im, err := exifcommon.NewIfdMappingWithStandard()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ib := exif.NewIfdBuilder(im, exif.NewTagIndex(), exifcommon.IfdStandardIfdIdentity, exifcommon.EncodeDefaultByteOrder)
+	if err := ib.AddStandardWithName("Orientation", []uint16{orientation}); err != nil {
+		t.Fatal(err)
+	}
+	data, err := exif.NewIfdByteEncoder().EncodeToExif(ib)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := len(data) + 2 + 6
+	var b bytes.Buffer
+	b.Write(jpegBytes[:2]) // SOI
+	b.Write([]byte{0xFF, 0xE1, byte(n >> 8), byte(n)})
+	b.WriteString("Exif\x00\x00")
+	b.Write(data)
+	b.Write(jpegBytes[2:])
+	return b.Bytes()
+}

@@ -173,3 +173,13 @@ func decodeOffsets(b []byte) (before, preview, after int, err error) {
 	_, err = fmt.Sscanf(string(b), "%d, %d, %d", &before, &preview, &after)
 	return
 }
+
+// Preview returns the largest JPEG embedded in a RAW file (the camera's own
+// full-size preview), for thumbnails. ok is false if there is none.
+func Preview(data []byte) (jpeg []byte, ok bool) {
+	s, e, ok := largestJPEG(data)
+	if !ok {
+		return nil, false
+	}
+	return data[s:e], true
+}
