@@ -1,5 +1,5 @@
 import { useEffect, type MouseEvent } from 'react';
-import { navigate, usePath } from './router';
+import { navigate, useLocation } from './router';
 import { SCREENS } from './routes';
 import './app.css';
 
@@ -8,7 +8,8 @@ import './app.css';
  * so the screens stay plain markup and the flow is wired in one place.
  */
 function AppRoot() {
-  const path = usePath().replace(/\/+$/, '') || '/app';
+  const { pathname, hash } = useLocation();
+  const path = pathname.replace(/\/+$/, '') || '/app';
   const screen = SCREENS.find((s) => s.path === path);
 
   useEffect(() => {
@@ -21,6 +22,11 @@ function AppRoot() {
     if (!screen) navigate(SCREENS[0].path);
     else document.title = `${screen.title} · Relic`;
   }, [screen]);
+
+  useEffect(() => {
+    if (!screen || !hash) return;
+    document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [screen, hash]);
 
   if (!screen) return null;
 
