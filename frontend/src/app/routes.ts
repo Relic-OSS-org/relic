@@ -9,6 +9,7 @@ import Album from './screens/Album';
 import Restore from './screens/Restore';
 import Health from './screens/Health';
 import Phones from './screens/Phones';
+import PhoneSend from './screens/PhoneSend';
 
 export type Screen = { path: string; title: string; Component: ComponentType; phone?: boolean };
 
@@ -24,4 +25,5 @@ export const SCREENS: Screen[] = [
   { path: '/app/restore', title: 'Getting photos back', Component: Restore },
   { path: '/app/health', title: 'Health check', Component: Health },
   { path: '/app/phones', title: 'Connect a phone', Component: Phones },
+  { path: '/app/phone/send', title: 'Phone browser, send', Component: PhoneSend, phone: true },
 ];
