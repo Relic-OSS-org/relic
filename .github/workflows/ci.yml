@@ -17,8 +17,13 @@ jobs:
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
+      # cjxl/djxl power the JPEG and RAW codecs; without them the tests only
+      # ever exercise the generic fallback.
+      - run: sudo apt-get update && sudo apt-get install -y libjxl-tools
       - run: go vet ./...
       - run: go test ./... -race
+        env:
+          RELIC_REQUIRE_JXL: "1"
 
   frontend:
     runs-on: ubuntu-latest
