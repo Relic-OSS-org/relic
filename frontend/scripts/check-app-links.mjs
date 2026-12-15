@@ -20,7 +20,7 @@ for (const file of readdirSync(screensDir).filter((f) => f.endsWith('.tsx'))) {
     ...src.matchAll(/navigate\("([^"]+)"\)/g),
     ...src.matchAll(/href="(\/app\/[^"]*)"/g),
   ].map((m) => m[1]);
-  for (const t of targets) if (!known.has(t)) bad.push(`${file}: ${t}`);
+  for (const t of targets) if (!known.has(t.split('#')[0])) bad.push(`${file}: ${t}`);
 }
 
 if (bad.length) {

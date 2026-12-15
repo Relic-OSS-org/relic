@@ -9,6 +9,7 @@ import Album from './screens/Album';
 import Restore from './screens/Restore';
 import Health from './screens/Health';
 import Phones from './screens/Phones';
+import Settings from './screens/Settings';
 import PhoneSend from './screens/PhoneSend';
 import PhoneSending from './screens/PhoneSending';
 import PhoneSafe from './screens/PhoneSafe';
@@ -27,6 +28,7 @@ export const SCREENS: Screen[] = [
   { path: '/app/restore', title: 'Getting photos back', Component: Restore },
   { path: '/app/health', title: 'Health check', Component: Health },
   { path: '/app/phones', title: 'Connect a phone', Component: Phones },
+  { path: '/app/settings', title: 'Settings', Component: Settings },
   { path: '/app/phone/send', title: 'Phone browser, send', Component: PhoneSend, phone: true },
   { path: '/app/phone/sending', title: 'Phone browser, sending', Component: PhoneSending, phone: true },
   { path: '/app/phone/safe', title: 'Phone browser, safe to delete', Component: PhoneSafe, phone: true },
