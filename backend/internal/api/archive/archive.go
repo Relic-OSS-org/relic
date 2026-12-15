@@ -6,14 +6,18 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
+	"log"
 	"net/http"
+	"os"
+	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 
 	"github.com/Koded0214h/relic/backend/internal/auth"
+	"github.com/Koded0214h/relic/backend/internal/codec"
 	"github.com/Koded0214h/relic/backend/internal/db"
 	"github.com/Koded0214h/relic/backend/internal/httpx"
 	"github.com/Koded0214h/relic/backend/internal/job"
@@ -22,13 +26,15 @@ import (
 )
 
 var (
+	registry codec.Registry
 	runner   *job.Runner
 	sqlDB    *sql.DB
 	objStore *store.Store
 )
 
 // Init wires the shared dependencies. Called once from main before Mount.
-func Init(rn *job.Runner, database *sql.DB, s *store.Store) {
+func Init(rn *job.Runner, database *sql.DB, s *store.Store, reg codec.Registry) {
+	registry = reg
 	runner = rn
 	sqlDB = database
 	objStore = s
@@ -60,30 +66,78 @@ func startArchive(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	paths := make([]string, len(files))
-	for i, f := range files {
-		paths[i] = f.StagingPath
+	// Archiving is idempotent: files that already have an archive row are
+	// skipped, so a retry after a crash or a double click never duplicates.
+	done, err := db.ArchivedShootFileIDs(sqlDB, s.ID)
+	if err != nil {
+		httpx.Error(w, http.StatusInternalServerError, "server_error", "could not read archive state")
+		return
 	}
-
-	jobID := "job_" + s.ID
-
-	pathToID := map[string]string{}
+	var todo []shoot.File
 	for _, f := range files {
-		pathToID[f.StagingPath] = f.ID
+		if !done[f.ID] {
+			todo = append(todo, f)
+		}
 	}
+	if len(todo) == 0 {
+		httpx.Error(w, http.StatusConflict, "already_archived", "every file in this shoot is already archived")
+		return
+	}
+
+	if !claimShoot(s.ID) {
+		httpx.Error(w, http.StatusConflict, "in_progress", "this shoot is already being archived")
+		return
+	}
+
+	paths := make([]string, len(todo))
+	byPath := map[string]shoot.File{}
+	for i, f := range todo {
+		paths[i] = f.StagingPath
+		byPath[f.StagingPath] = f
+	}
+
+	jobID := "job_" + uuid.NewString()
 
 	runner.Start(jobID, paths, func(res job.Result) {
-		if _, err := db.InsertArchiveFile(sqlDB, s.ID, res.Path, res.Size, res.StoredSize, res.Hash, res.Recipe); err != nil {
-			fmt.Printf("index write failed for %s: %v\n", res.Path, err)
+		f := byPath[res.Path]
+		if _, err := db.InsertArchiveFile(sqlDB, s.ID, f.ID, f.Filename, res.Size, res.StoredSize, res.Hash, res.OriginalSHA256, res.Recipe); err != nil {
+			// Keep the staged original: without an index row it is the only copy.
+			log.Printf("index write failed for %s: %v", f.Filename, err)
+			return
 		}
-		if fileID, ok := pathToID[res.Path]; ok {
-			if err := db.UpdateFielMetadata(sqlDB, fileID, res.Meta); err != nil {
-				fmt.Printf("metadata write failed for %s: %v\n", res.Path, err)
-			}
+		if err := db.UpdateFileMetadata(sqlDB, f.ID, res.Meta); err != nil {
+			log.Printf("metadata write failed for %s: %v", f.Filename, err)
 		}
-	})
+		// The object store now holds a verified copy and the index points at
+		// it, so the staged upload is redundant.
+		if err := os.Remove(res.Path); err != nil && !os.IsNotExist(err) {
+			log.Printf("could not remove staged file %s: %v", res.Path, err)
+		}
+	}, func() { releaseShoot(s.ID) })
 
 	httpx.JSON(w, http.StatusAccepted, map[string]string{"job_id": jobID})
+}
+
+var (
+	activeMu sync.Mutex
+	active   = map[string]bool{}
+)
+
+// claimShoot marks a shoot as being archived; false if it already is.
+func claimShoot(id string) bool {
+	activeMu.Lock()
+	defer activeMu.Unlock()
+	if active[id] {
+		return false
+	}
+	active[id] = true
+	return true
+}
+
+func releaseShoot(id string) {
+	activeMu.Lock()
+	delete(active, id)
+	activeMu.Unlock()
 }
 
 func getJob(w http.ResponseWriter, r *http.Request) {
@@ -182,6 +236,9 @@ func verifyShoot(w http.ResponseWriter, r *http.Request) {
 		if hex.EncodeToString(h.Sum(nil)) != af.Hash {
 			res.Error = "hash mismatch -- object corrupted"
 			corrupted++
+		} else if err := checkRestoresToOriginal(af); err != nil {
+			res.Error = err.Error()
+			corrupted++
 		} else {
 			res.OK = true
 		}
@@ -194,4 +251,26 @@ func verifyShoot(w http.ResponseWriter, r *http.Request) {
 		"healthy":       corrupted == 0,
 		"results":       results,
 	})
+}
+
+// checkRestoresToOriginal decodes the archived object and compares the result
+// with the SHA-256 recorded from the upload. Files archived before that hash
+// was recorded can only be checked at the object level.
+func checkRestoresToOriginal(af db.ArchivedFile) error {
+	if af.OriginalSHA256 == "" {
+		return nil
+	}
+	obj, err := objStore.Get(af.Hash)
+	if err != nil {
+		return errors.New("object missing from store")
+	}
+	defer obj.Close()
+	h := sha256.New()
+	if err := registry.Decode(af.Recipe, obj, h); err != nil {
+		return errors.New("restore failed: " + err.Error())
+	}
+	if hex.EncodeToString(h.Sum(nil)) != af.OriginalSHA256 {
+		return errors.New("restored file does not match the original")
+	}
+	return nil
 }

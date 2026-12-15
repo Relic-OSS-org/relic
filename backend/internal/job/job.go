@@ -1,7 +1,10 @@
 package job
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
+	"io"
 	"os"
 	"sync"
 	"time"
@@ -43,6 +46,7 @@ type Status struct {
 type Result struct {
 	Path		string
 	Hash 		string
+	OriginalSHA256	string
 	Size		int64
 	StoredSize	int64
 	Recipe		types.Recipe
@@ -73,14 +77,16 @@ func NewRunner(s *store.Store, r codec.Registry) *Runner {
 	return &Runner{store: s, registry: r, jobs: map[string]*Job{}}
 }
 
-func (rn *Runner) Start(jobID string, paths []string, onResult func(Result)) *Job {
+// Start runs the job in the background. onFinish (optional) runs once the job
+// is done or failed.
+func (rn *Runner) Start(jobID string, paths []string, onResult func(Result), onFinish ...func()) *Job {
 	j := &Job{ID: jobID, State: StateRunning, Total: len(paths)}
 
 	rn.mu.Lock()
 	rn.jobs[jobID] = j
 	rn.mu.Unlock()
 
-	go rn.run(j, paths, onResult)
+	go rn.run(j, paths, onResult, onFinish)
 	return j
 }
 
@@ -94,10 +100,18 @@ func (rn *Runner) Get(jobID string) (Status, bool) {
 	return j.snapshot(), true
 }
 
-func (rn *Runner) run(j *Job, paths []string, onResult func(Result)) {
+func (rn *Runner) run(j *Job, paths []string, onResult func(Result), onFinish []func()) {
+	// Hooks run before the terminal state is published, so anything waiting
+	// for done/error can immediately start the next job.
+	finish := func() {
+		for _, f := range onFinish {
+			f()
+		}
+	}
 	for _, p := range paths {
 		res, err := rn.archiveOne(p)
 		if err != nil {
+			finish()
 			j.mu.Lock()
 			j.State = StateError
 			j.Error = fmt.Sprintf("%s: %v", p, err)
@@ -116,6 +130,7 @@ func (rn *Runner) run(j *Job, paths []string, onResult func(Result)) {
 		time.Sleep(5 * time.Millisecond)
 	}
 
+	finish()
 	j.mu.Lock()
 	j.State = StateDone
 	j.mu.Unlock()
@@ -135,13 +150,23 @@ func (rn *Runner) archiveOne(path string) (Result, error) {
 		return Result{}, fmt.Errorf("stat: %w", err)
 	}
 
-	head := make([]byte, 64*1024)
-	n, _ := f.Read(head)
-	head = head[:n]
-	exiBuf := make([]byte, 256*1024)
-	n2, _ := f.Read(exiBuf)
-	m := meta.Extract(exiBuf[:n2])
-	if _, err := f.Seek(0, 0); err != nil {
+	// One read from the start of the file serves both the codec sniffing
+	// (first 64 KiB) and EXIF extraction (first 256 KiB).
+	buf := make([]byte, 256*1024)
+	n, _ := io.ReadFull(f, buf)
+	buf = buf[:n]
+	head := buf[:min(n, 64*1024)]
+	m := meta.Extract(buf)
+
+	// Hash the original so every later restore can be proven identical.
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		return Result{}, fmt.Errorf("seek: %w", err)
+	}
+	oh := sha256.New()
+	if _, err := io.Copy(oh, f); err != nil {
+		return Result{}, fmt.Errorf("hash original: %w", err)
+	}
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
 		return Result{}, fmt.Errorf("seek: %w", err)
 	}
 
@@ -177,6 +202,7 @@ func (rn *Runner) archiveOne(path string) (Result, error) {
 	return Result{
 		Path:       path,
 		Hash:       hash,
+		OriginalSHA256: hex.EncodeToString(oh.Sum(nil)),
 		Size:       info.Size(),
 		StoredSize: storedSize,
 		Recipe:     recipe,

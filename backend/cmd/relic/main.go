@@ -54,7 +54,7 @@ func run() error {
 	reg := codec.NewRegistry(generic.New(), jpg.New(), raw.New())
 	runner := job.NewRunner(objStore, reg)
 
-	archive.Init(runner, database, objStore)
+	archive.Init(runner, database, objStore, reg)
 	files.Init(database, objStore, reg)
 	authapi.Init(database, !cfg.Dev())
 	shoots.Init(database, cfg.DataDir)

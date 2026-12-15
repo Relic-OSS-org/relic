@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"io"
+	"mime"
 	"net/http"
 	"os"
 	"path"
@@ -67,20 +68,32 @@ func download(w http.ResponseWriter, r *http.Request) {
 	defer os.Remove(tmp.Name())
 	defer tmp.Close()
 
-	// af.Hash is the hash of the *encoded* bytes in the object store, so
-	// hashing the stream as we read it proves the store still holds
-	// exactly what archive wrote. The decoded output itself was already
-	// checked at archive time by EncodeVerified (full encode->decode->
-	// compare); a hash of the *original* upload isn't stored yet, so we
-	// can't re-verify that side here.
-	h := sha256.New()
-	if err := registry.Decode(af.Recipe, io.TeeReader(encoded, h), tmp); err != nil {
+	// Two checks, both before any byte reaches the client:
+	//  1. af.Hash is the hash of the *encoded* object, so hashing the stream
+	//     as the codec reads it proves the store still holds what was written.
+	//  2. The decoded bytes must hash to the SHA-256 of the original upload,
+	//     recorded at archive time. That is the end-to-end guarantee.
+	// Rows archived before the original hash was recorded (empty value) can
+	// only get check 1, and say so in X-Relic-Verified.
+	encHash := sha256.New()
+	origHash := sha256.New()
+	if err := registry.Decode(af.Recipe, io.TeeReader(encoded, encHash), io.MultiWriter(tmp, origHash)); err != nil {
 		httpx.Error(w, http.StatusInternalServerError, "decode_error", "restore failed")
 		return
 	}
-	if hex.EncodeToString(h.Sum(nil)) != af.Hash {
+	// Drain any trailer so the whole object is covered by the hash.
+	_, _ = io.Copy(io.Discard, io.TeeReader(encoded, encHash))
+	if hex.EncodeToString(encHash.Sum(nil)) != af.Hash {
 		httpx.Error(w, http.StatusInternalServerError, "integrity_error", "stored object failed verification")
 		return
+	}
+	verified := "object-only"
+	if af.OriginalSHA256 != "" {
+		if hex.EncodeToString(origHash.Sum(nil)) != af.OriginalSHA256 {
+			httpx.Error(w, http.StatusInternalServerError, "integrity_error", "restored file does not match the original")
+			return
+		}
+		verified = "original"
 	}
 
 	size, err := tmp.Seek(0, io.SeekEnd)
@@ -93,7 +106,8 @@ func download(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Content-Disposition", `attachment; filename="`+path.Base(af.Path)+`"`)
+	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": path.Base(af.Path)}))
+	w.Header().Set("X-Relic-Verified", verified)
 	w.Header().Set("Content-Type", "application/octet-stream")
 	w.Header().Set("Content-Length", strconv.FormatInt(size, 10))
 	_, _ = io.Copy(w, tmp)
