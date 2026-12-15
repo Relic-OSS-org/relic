@@ -19,6 +19,7 @@ import (
 	"github.com/Koded0214h/relic/backend/internal/db"
 	"github.com/Koded0214h/relic/backend/internal/httpx"
 	"github.com/Koded0214h/relic/backend/internal/shoot"
+	"github.com/Koded0214h/relic/backend/internal/thumb"
 )
 
 var (
@@ -52,7 +53,10 @@ func list(w http.ResponseWriter, r *http.Request) {
 
 	out := make([]map[string]any, 0, len(summaries))
 	for _, s := range summaries {
-		m := map[string]any{"id": s.ID, "name": s.Name, "file_count": s.FileCount, "total_size": s.TotalSize}
+		m := map[string]any{
+			"id": s.ID, "name": s.Name, "file_count": s.FileCount, "total_size": s.TotalSize,
+			"files_archived": s.FilesArchived, "stored_size": s.StoredSize, "cover_ids": covers(s.ID),
+		}
 		if s.ArchivedAt.Valid {
 			m["archived_at"] = s.ArchivedAt.Time
 		}
@@ -278,3 +282,22 @@ func timeline(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, files)
 }
 
+
+// covers picks up to three recent archived files that can have a preview.
+// It looks at a bounded window so a shoot of videos does not scan everything.
+func covers(shootID string) []string {
+	out := []string{}
+	recent, err := db.RecentFiles(sqlDB, shootID, 50)
+	if err != nil {
+		return out
+	}
+	for _, f := range recent {
+		if thumb.Supported(filepath.Ext(f[1])) {
+			out = append(out, f[0])
+			if len(out) == 3 {
+				break
+			}
+		}
+	}
+	return out
+}

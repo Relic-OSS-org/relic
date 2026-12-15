@@ -54,8 +54,10 @@ type Savings struct {
 
 type Summary struct {
 	Shoot
-	FileCount int
-	TotalSize int64
+	FileCount     int
+	TotalSize     int64
+	FilesArchived int
+	StoredSize    int64
 }
 
 func Create(db *sql.DB, userID, name string) (Shoot, error) {
@@ -86,7 +88,9 @@ func Get(db *sql.DB, shootID, userID string) (Shoot, error) {
 func ListForUser(db *sql.DB, userID string) ([]Summary, error) {
 	rows, err := db.Query(`
 		SELECT s.id, s.name, s.archived_at,
-		       COUNT(f.id), COALESCE(SUM(f.size), 0)
+		       COUNT(f.id), COALESCE(SUM(f.size), 0),
+		       (SELECT COUNT(*) FROM archived_files a WHERE a.shoot_id = s.id),
+		       (SELECT COALESCE(SUM(a.stored_size), 0) FROM archived_files a WHERE a.shoot_id = s.id)
 		FROM shoots s
 		LEFT JOIN shoot_files f ON f.shoot_id = s.id
 		WHERE s.user_id = ?
@@ -101,7 +105,7 @@ func ListForUser(db *sql.DB, userID string) ([]Summary, error) {
 	for rows.Next() {
 		var s Summary
 		s.UserID = userID
-		if err := rows.Scan(&s.ID, &s.Name, &s.ArchivedAt, &s.FileCount, &s.TotalSize); err != nil {
+		if err := rows.Scan(&s.ID, &s.Name, &s.ArchivedAt, &s.FileCount, &s.TotalSize, &s.FilesArchived, &s.StoredSize); err != nil {
 			return nil, err
 		}
 		out = append(out, s)
