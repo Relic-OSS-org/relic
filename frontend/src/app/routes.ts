@@ -5,6 +5,7 @@ import Add from './screens/Add';
 import Shrinking from './screens/Shrinking';
 import Done from './screens/Done';
 import Library from './screens/Library';
+import Album from './screens/Album';
 
 export type Screen = { path: string; title: string; Component: ComponentType; phone?: boolean };
 
@@ -16,4 +17,5 @@ export const SCREENS: Screen[] = [
   { path: '/app/shrinking', title: 'Shrinking, live', Component: Shrinking },
   { path: '/app/done', title: 'Done, space saved', Component: Done },
   { path: '/app/library', title: 'Library home', Component: Library },
+  { path: '/app/album', title: 'Album and photo details', Component: Album },
 ];
