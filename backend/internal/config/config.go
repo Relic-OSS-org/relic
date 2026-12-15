@@ -17,7 +17,7 @@ func Load() (Config, error) {
 	c := Config{
 		Env: 		env("RELIC_ENV", "dev"),
 		DataDir: 	env("RELIC_DATA_DIR", "./data"),	
-		CORSOrigin: env("RELIC_CORS_ORIGIN", "http://localhost:5137"),
+		CORSOrigin: env("RELIC_CORS_ORIGIN", "http://localhost:5173"),
 	}
 
 	p, err := strconv.Atoi(env("RELIC_PORT", "8000"))
