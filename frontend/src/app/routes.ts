@@ -10,6 +10,7 @@ import Restore from './screens/Restore';
 import Health from './screens/Health';
 import Phones from './screens/Phones';
 import PhoneSend from './screens/PhoneSend';
+import PhoneSending from './screens/PhoneSending';
 
 export type Screen = { path: string; title: string; Component: ComponentType; phone?: boolean };
 
@@ -26,4 +27,5 @@ export const SCREENS: Screen[] = [
   { path: '/app/health', title: 'Health check', Component: Health },
   { path: '/app/phones', title: 'Connect a phone', Component: Phones },
   { path: '/app/phone/send', title: 'Phone browser, send', Component: PhoneSend, phone: true },
+  { path: '/app/phone/sending', title: 'Phone browser, sending', Component: PhoneSending, phone: true },
 ];
