@@ -7,6 +7,7 @@ import Done from './screens/Done';
 import Library from './screens/Library';
 import Album from './screens/Album';
 import Restore from './screens/Restore';
+import Health from './screens/Health';
 
 export type Screen = { path: string; title: string; Component: ComponentType; phone?: boolean };
 
@@ -20,4 +21,5 @@ export const SCREENS: Screen[] = [
   { path: '/app/library', title: 'Library home', Component: Library },
   { path: '/app/album', title: 'Album and photo details', Component: Album },
   { path: '/app/restore', title: 'Getting photos back', Component: Restore },
+  { path: '/app/health', title: 'Health check', Component: Health },
 ];
