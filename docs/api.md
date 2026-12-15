@@ -23,7 +23,7 @@ Ordinary routes time out after 60 seconds. Uploads, job streams and downloads ar
 
 | Route | Notes |
 |---|---|
-| `GET /shoots` | The user's shoots with file count and size. |
+| `GET /shoots` | The user's shoots, newest first: `id, name, file_count, total_size` (uploaded bytes), `files_archived, stored_size` (bytes on disk), `cover_ids` (up to 3 recent archived files that have a preview), `archived_at?`. |
 | `POST /shoots` | `{name}` → the new shoot. |
 | `GET /shoots/{id}` | Shoot detail. `files[]` has one entry per upload: `FileID` (the upload), `Archived`, and `ArchivedID`, which is the id the `/files/{id}/…` routes take. Plus `files_total`, `files_archived`, `original_bytes`, `stored_bytes`, `compression_pct`. |
 | `GET /shoots/{id}/timeline` | Uploads ordered by capture time, with EXIF fields. |

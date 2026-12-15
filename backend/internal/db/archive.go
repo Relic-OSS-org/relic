@@ -305,3 +305,22 @@ func LibraryStats(db *sql.DB, userID string) (Stats, error) {
 	st.SavedBytes = st.SavedByDuplicates + st.SavedByCompression
 	return st, rows.Err()
 }
+
+// RecentFiles returns (id, filename) of a shoot's archived files, newest first.
+func RecentFiles(db *sql.DB, shootID string, limit int) ([][2]string, error) {
+	rows, err := db.Query(`SELECT id, path FROM archived_files WHERE shoot_id = ?
+		ORDER BY created_at DESC, id DESC LIMIT ?`, shootID, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out [][2]string
+	for rows.Next() {
+		var r [2]string
+		if err := rows.Scan(&r[0], &r[1]); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}

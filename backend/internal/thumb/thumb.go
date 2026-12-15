@@ -42,21 +42,28 @@ func ValidSize(n int) bool {
 	return false
 }
 
+var rawExts = map[string]bool{".cr2": true, ".cr3": true, ".nef": true, ".arw": true, ".dng": true, ".raf": true, ".orf": true, ".rw2": true}
+
+// Supported reports whether Make can try a file with this extension.
+func Supported(ext string) bool {
+	e := strings.ToLower(ext)
+	return e == ".jpg" || e == ".jpeg" || e == ".png" || rawExts[e]
+}
+
 // Make decodes an image and returns a JPEG whose longest edge is at most
 // size, upright according to its EXIF orientation. ext (".jpg", ".nef" ...)
 // picks how to find the pixels: RAW files use the camera's embedded preview.
 func Make(data []byte, ext string, size int) ([]byte, error) {
 	src := data
-	switch strings.ToLower(ext) {
-	case ".jpg", ".jpeg", ".png":
-	case ".cr2", ".cr3", ".nef", ".arw", ".dng", ".raf", ".orf", ".rw2":
+	switch {
+	case !Supported(ext):
+		return nil, ErrUnsupported
+	case rawExts[strings.ToLower(ext)]:
 		p, ok := raw.Preview(data)
 		if !ok {
 			return nil, ErrUnsupported
 		}
 		src = p
-	default:
-		return nil, ErrUnsupported
 	}
 
 	img, _, err := image.Decode(bytes.NewReader(src))

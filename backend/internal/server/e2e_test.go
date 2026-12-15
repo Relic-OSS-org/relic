@@ -549,3 +549,37 @@ func TestThumbnailRefusesUnknownSizesAndUnsupportedTypes(t *testing.T) {
 		t.Errorf("text file: %d %s, want 404 no_thumbnail", r.Code, r.Body)
 	}
 }
+
+// Album cards on the library need, per shoot: how much is archived, what it
+// costs on disk, and up to three photos for the cover.
+func TestShootListCarriesAlbumCardData(t *testing.T) {
+	a := newApp(t)
+	a.upload("1.jpg", jpegBytes(t, 400, 300))
+	a.upload("2.jpg", jpegBytes(t, 300, 400))
+	a.upload("3.txt", original())
+	a.upload("4.jpg", jpegBytes(t, 500, 500))
+	a.archiveAll()
+
+	rec := a.do("GET", "/api/shoots", nil, "")
+	var out []struct {
+		FileCount     int      `json:"file_count"`
+		FilesArchived int      `json:"files_archived"`
+		StoredSize    int64    `json:"stored_size"`
+		CoverIDs      []string `json:"cover_ids"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil || len(out) != 1 {
+		t.Fatalf("%v %s", err, rec.Body)
+	}
+	s := out[0]
+	if s.FileCount != 4 || s.FilesArchived != 4 || s.StoredSize <= 0 {
+		t.Fatalf("counts: %+v", s)
+	}
+	if len(s.CoverIDs) != 3 {
+		t.Fatalf("want 3 cover ids (images only), got %v", s.CoverIDs)
+	}
+	for _, id := range s.CoverIDs {
+		if r := a.do("GET", "/api/files/"+id+"/thumbnail", nil, ""); r.Code != 200 {
+			t.Fatalf("cover %s has no thumbnail: %d", id, r.Code)
+		}
+	}
+}
