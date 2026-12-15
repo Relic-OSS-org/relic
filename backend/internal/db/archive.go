@@ -30,6 +30,7 @@ type FileStatus struct {
 	Codec			string
 	Hash			string
 	Archived		bool
+	ArchivedID		string // id to pass to /files/{id}/download; '' until archived
 }
 
 // InsertArchiveFile records one archived file. path is the original filename.
@@ -106,9 +107,10 @@ func ListFileStatus(db *sql.DB, shootID string) ([]FileStatus, error) {
 		SELECT sf.id, sf.filename, sf.size,
 		       COALESCE(af.stored_size, 0),
 		       COALESCE(af.codec, ''),
-		       COALESCE(af.hash, '')
+		       COALESCE(af.hash, ''),
+		       COALESCE(af.id, '')
 		FROM shoot_files sf
-		LEFT JOIN archived_files af ON af.path = sf.staging_path AND af.shoot_id = sf.shoot_id
+		LEFT JOIN archived_files af ON af.shoot_file_id = sf.id
 		WHERE sf.shoot_id = ?
 		ORDER BY sf.created_at ASC`, shootID)
 	
@@ -118,7 +120,7 @@ func ListFileStatus(db *sql.DB, shootID string) ([]FileStatus, error) {
 	var out []FileStatus
 	for rows.Next() {
 		var s FileStatus
-		if err := rows.Scan(&s.FileID, &s.Filename, &s.OriginalSize, &s.StoredSize, &s.Codec, &s.Hash); err != nil {
+		if err := rows.Scan(&s.FileID, &s.Filename, &s.OriginalSize, &s.StoredSize, &s.Codec, &s.Hash, &s.ArchivedID); err != nil {
 			return nil, err
 		}
 		s.Archived = s.Hash != ""
