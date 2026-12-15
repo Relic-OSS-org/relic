@@ -11,7 +11,7 @@ function Cta() {
             <h2>Stop choosing which memory to delete.</h2>
             <p>Set Relic up once on a laptop or home computer, then free up every phone in the house.</p>
             <div className="cta-actions">
-              <a href="#" className="btn cta-primary">Get started free</a>
+              <a href="/app/setup" className="btn cta-primary">Get started free</a>
               <a href="https://github.com/Relic-OSS-org/relic" className="btn cta-ghost">View on GitHub</a>
             </div>
           </div>
