@@ -377,3 +377,54 @@ func TestVerifyMissingAndCorrupt(t *testing.T) {
 		t.Fatalf("err = %v, want ErrMissing", err)
 	}
 }
+
+
+func TestCreateParityForAllGroupsBySize(t *testing.T) {
+	s, _ := newStore(t)
+	var totalData int64
+	// 64 objects ranging linearly from 2 KB to 12 KB, stored in hash-shuffled order.
+	for i := 0; i < 64; i++ {
+		sz := 2048 + (i*10240)/63
+		buf := make([]byte, sz)
+		for j := range buf {
+			buf[j] = byte((i*31 + j*17) & 0xff)
+		}
+		if _, _, err := s.Put(bytes.NewReader(buf)); err != nil {
+			t.Fatal(err)
+		}
+		totalData += int64(sz)
+	}
+
+	groups, err := s.CreateParityForAll(store.DefaultGroupSize, store.DefaultParityCount)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(groups) != 8 {
+		t.Fatalf("created %d groups, want 8", len(groups))
+	}
+	var totalParity int64
+	var prevMax int64
+	for idx, g := range groups {
+		var minSize, maxSize int64 = g.Members[0].Size, g.Members[0].Size
+		for _, m := range g.Members[1:] {
+			if m.Size < minSize {
+				minSize = m.Size
+			}
+			if m.Size > maxSize {
+				maxSize = m.Size
+			}
+		}
+		if idx > 0 && minSize < prevMax {
+			t.Fatalf("group %d min size %d < previous group max size %d (not sorted by size)", idx, minSize, prevMax)
+		}
+		prevMax = maxSize
+		for _, p := range g.Parity {
+			totalParity += p.Size
+		}
+	}
+	overhead := float64(totalParity) / float64(totalData)
+	// Sorting by size keeps 8+2 parity overhead near 25% (~27%), vs >40% in hash order.
+	if overhead > 0.30 {
+		t.Fatalf("mixed-size parity overhead = %.1f%%, want <= 30%%", overhead*100)
+	}
+}

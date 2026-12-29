@@ -190,10 +190,12 @@ func (s *Store) CreateParity(hashes []string, parityCount int) (*ParityGroup, er
 }
 
 // CreateParityForAll creates parity groups for every object not
-// already covered by an existing group, in sorted hash order,
-// groupSize objects at a time. It returns only the groups created by
-// this call, so re-running it after new uploads protects just the
-// new objects instead of reshuffling existing groups.
+// already covered by an existing group, sorted by object size
+// (breaking ties by hash) and grouped groupSize objects at a time so
+// each group holds similarly sized shards and avoids padding waste.
+// It returns only the groups created by this call, so re-running it
+// after new uploads protects just the new objects instead of
+// reshuffling existing groups.
 func (s *Store) CreateParityForAll(groupSize, parityCount int) ([]*ParityGroup, error) {
 	if groupSize <= 0 {
 		groupSize = DefaultGroupSize
@@ -215,20 +217,40 @@ func (s *Store) CreateParityForAll(groupSize, parityCount int) ([]*ParityGroup, 
 	if err != nil {
 		return nil, err
 	}
-	var ungrouped []string
+	type sizedHash struct {
+		hash string
+		size int64
+	}
+	var ungrouped []sizedHash
 	for _, hash := range all {
-		if !covered[hash] {
-			ungrouped = append(ungrouped, hash)
+		if covered[hash] {
+			continue
 		}
+		info, err := os.Stat(s.path(hash))
+		if err != nil {
+			return nil, fmt.Errorf("store: parity: stat %s: %w", hash, err)
+		}
+		ungrouped = append(ungrouped, sizedHash{hash: hash, size: info.Size()})
+	}
+	sort.Slice(ungrouped, func(i, j int) bool {
+		if ungrouped[i].size != ungrouped[j].size {
+			return ungrouped[i].size < ungrouped[j].size
+		}
+		return ungrouped[i].hash < ungrouped[j].hash
+	})
+
+	hashes := make([]string, len(ungrouped))
+	for i, item := range ungrouped {
+		hashes[i] = item.hash
 	}
 
 	var created []*ParityGroup
-	for i := 0; i < len(ungrouped); i += groupSize {
+	for i := 0; i < len(hashes); i += groupSize {
 		end := i + groupSize
-		if end > len(ungrouped) {
-			end = len(ungrouped)
+		if end > len(hashes) {
+			end = len(hashes)
 		}
-		g, err := s.CreateParity(ungrouped[i:end], parityCount)
+		g, err := s.CreateParity(hashes[i:end], parityCount)
 		if err != nil {
 			return created, err
 		}
