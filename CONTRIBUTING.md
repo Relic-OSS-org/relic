@@ -20,6 +20,9 @@ cd backend && go vet ./... && go test ./... -race
 # frontend
 cd frontend && npm run lint && npm run build
 
+# website
+cd website && npm run lint && npm run build
+
 # mobile
 cd mobile && npx tsc --noEmit
 ```
