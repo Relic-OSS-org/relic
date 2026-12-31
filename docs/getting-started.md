@@ -29,6 +29,18 @@ npm run build   # type-check and production build into dist/
 npm run lint
 ```
 
+## Website
+
+The public landing page lives in [`website/`](../website). It is a static site, separate from the archive app in `frontend/`.
+
+```bash
+cd website
+npm run lint
+npm run build   # writes the site into public/
+```
+
+Serve `website/public/` with any static host. The current Vercel project still builds `frontend/`, which serves both the existing landing page and the archive app under `/app`.
+
 ## Mobile
 
 See [`mobile/README.md`](../mobile/README.md).

@@ -4,5 +4,6 @@
 
 - [ ] `go vet` / `go test ./... -race` (backend)
 - [ ] `npm run lint` / `npm run build` (frontend)
+- [ ] `npm run lint` / `npm run build` (website)
 - [ ] `npx tsc --noEmit` (mobile)
 - [ ] Docs updated if behaviour changed

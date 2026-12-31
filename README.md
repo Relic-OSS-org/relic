@@ -65,6 +65,7 @@ Overall savings depend on how many duplicates you have, so Relic reports **compr
 |------|------------|
 | [`backend/`](backend) | Go API and compression engine (pure-Go SQLite, no external services) |
 | [`frontend/`](frontend) | React + TypeScript web UI (Vite) |
+| [`website/`](website) | Static public landing page |
 | [`mobile/`](mobile) | React Native (Expo) companion app |
 | [`docs/`](docs) | Setup guide and project docs |
 
